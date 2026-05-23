@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Todo App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Local task tracker</p>
+        <h1>Todo App</h1>
+      </div>
+      <div class="stats" aria-label="Task summary">
+        <span><strong>{{ active_count }}</strong> active</span>
+        <span><strong>{{ completed_count }}</strong> done</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="panel add-panel" aria-label="Add a task">
+        <form action="{{ url_for('add') }}" method="post" class="add-form">
+          <input type="hidden" name="filter" value="{{ current_filter }}">
+          <label for="task-text">New task</label>
+          <div class="input-row">
+            <input id="task-text" name="text" placeholder="What needs doing?" autocomplete="off" maxlength="160" required autofocus>
+            <button type="submit">Add</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="toolbar" aria-label="Task filters and actions">
+        <nav class="filters" aria-label="Filter tasks">
+          <a class="{% if current_filter == 'all' %}active{% endif %}" href="{{ url_for('index', filter='all') }}">All</a>
+          <a class="{% if current_filter == 'active' %}active{% endif %}" href="{{ url_for('index', filter='active') }}">Active</a>
+          <a class="{% if current_filter == 'completed' %}active{% endif %}" href="{{ url_for('index', filter='completed') }}">Completed</a>
+        </nav>
+
+        <div class="bulk-actions">
+          <form action="{{ url_for('complete_all') }}" method="post">
+            <input type="hidden" name="filter" value="{{ current_filter }}">
+            <button type="submit" class="secondary" {% if total_count == 0 or active_count == 0 %}disabled{% endif %}>Complete all</button>
+          </form>
+          <form action="{{ url_for('clear_completed') }}" method="post">
+            <button type="submit" class="danger-outline" {% if completed_count == 0 %}disabled{% endif %}>Clear done</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel task-panel" aria-label="Tasks">
+        {% if todos %}
+          <ul class="task-list">
+            {% for todo in todos %}
+              <li class="task-item {% if todo.done %}is-done{% endif %}">
+                <form action="{{ url_for('toggle', id=todo.id) }}" method="post" class="toggle-form">
+                  <input type="hidden" name="filter" value="{{ current_filter }}">
+                  <button type="submit" class="icon-button" aria-label="{% if todo.done %}Mark active{% else %}Mark complete{% endif %}">
+                    {% if todo.done %}Undo{% else %}Done{% endif %}
+                  </button>
+                </form>
+
+                <form action="{{ url_for('edit', id=todo.id) }}" method="post" class="edit-form">
+                  <input type="hidden" name="filter" value="{{ current_filter }}">
+                  <input name="text" value="{{ todo.text }}" maxlength="160" aria-label="Task text">
+                  <button type="submit" class="secondary">Save</button>
+                </form>
+
+                <form action="{{ url_for('delete', id=todo.id) }}" method="post" class="delete-form">
+                  <input type="hidden" name="filter" value="{{ current_filter }}">
+                  <button type="submit" class="danger">Delete</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <h2>No tasks here</h2>
+            <p>
+              {% if current_filter == 'all' %}
+                Add your first task to get started.
+              {% elif current_filter == 'active' %}
+                Everything is complete.
+              {% else %}
+                Completed tasks will show up here.
+              {% endif %}
+            </p>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
